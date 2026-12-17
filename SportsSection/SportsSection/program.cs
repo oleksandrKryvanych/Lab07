@@ -19,7 +19,6 @@ namespace SportsSection
             int count = 0;
             int nextId = 1;
 
-            // Друга сутність: Довідник рівнів підготовки
             int[] catIds = new int[CatCapacity];
             string[] catNames = new string[CatCapacity];
             bool[] catActive = new bool[CatCapacity];
@@ -48,11 +47,11 @@ namespace SportsSection
                 switch (choice)
                 {
                     case "1":
-                        PrintAllRecords(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        PrintAllRecords(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catCount);
                         Pause();
                         break;
                     case "2":
-                        AddRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId);
+                        AddRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId, catIds, catNames, catActive, catCount);
                         Pause();
                         break;
                     case "3":
@@ -60,11 +59,11 @@ namespace SportsSection
                         Pause();
                         break;
                     case "4":
-                        SearchMenu(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        SearchMenu(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catCount);
                         Pause();
                         break;
                     case "5":
-                        EditRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        EditRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catActive, catCount);
                         Pause();
                         break;
                     case "6":
@@ -207,16 +206,43 @@ namespace SportsSection
             return idx >= 0 ? catNames[idx] : "(невідомий)";
         }
 
+        static bool HasActiveCategories(bool[] catActive, int catCount)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) return true;
+            }
+            return false;
+        }
+
+        static int SelectActiveCategory(int[] catIds, string[] catNames, bool[] catActive, int catCount)
+        {
+            PrintCategories(catIds, catNames, catActive, catCount, true);
+            while (true)
+            {
+                int id = ReadInt("Оберіть код активного рівня: ", 1, int.MaxValue);
+                int idx = CategoryIndex(catIds, catCount, id);
+                if (idx >= 0 && catActive[idx]) return id;
+                Console.WriteLine("Оберіть код зі списку активних рівнів.");
+            }
+        }
+
         // ==================== ОСНОВНІ ОПЕРАЦІЇ (CRUD) ====================
 
         static void AddRecord(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
-            ref int count, ref int nextId)
+            ref int count, ref int nextId,
+            int[] catIds, string[] catNames, bool[] catActive, int catCount)
         {
             if (count == Capacity)
             {
                 Console.WriteLine("Сховище заповнене.");
+                return;
+            }
+            if (!HasActiveCategories(catActive, catCount))
+            {
+                Console.WriteLine("Немає жодного активного рівня в довіднику. Спочатку додайте рівень.");
                 return;
             }
 
@@ -225,7 +251,7 @@ namespace SportsSection
             int sessions = ReadInt("Кількість тренувань за місяць (1-31): ", 1, 31);
             double fee = ReadDouble("Вартість абонемента, грн (0-50000): ", 0, 50000);
             bool paid = ReadBool("Абонемент оплачено? (так/ні): ");
-            int level = ReadInt("Код рівня підготовки (1-4): ", 1, 4);
+            int level = SelectActiveCategory(catIds, catNames, catActive, catCount);
 
             ids[count] = nextId++;
             athleteNames[count] = name;
@@ -242,7 +268,7 @@ namespace SportsSection
         static void PrintAllRecords(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
-            int count)
+            int count, int[] catIds, string[] catNames, int catCount)
         {
             if (count == 0)
             {
@@ -253,9 +279,9 @@ namespace SportsSection
             PrintTableHeader();
             for (int i = 0; i < count; i++)
             {
-                PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
+                PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
             }
-            Console.WriteLine(new string('-', 86));
+            Console.WriteLine(new string('-', 95));
             Console.WriteLine($"Записів: {count}.");
         }
 
@@ -299,7 +325,7 @@ namespace SportsSection
         static void SearchMenu(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
-            int count)
+            int count, int[] catIds, string[] catNames, int catCount)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
 
@@ -316,7 +342,7 @@ namespace SportsSection
                     if (athleteNames[i].Contains(q))
                     {
                         if (found == 0) PrintTableHeader();
-                        PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
+                        PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
                         found++;
                     }
                 }
@@ -333,7 +359,7 @@ namespace SportsSection
                     if (subscriptionFees[i] >= from && subscriptionFees[i] <= to)
                     {
                         if (found == 0) PrintTableHeader();
-                        PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
+                        PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
                         found++;
                     }
                 }
@@ -344,7 +370,7 @@ namespace SportsSection
         static void EditRecord(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
-            int count)
+            int count, int[] catIds, string[] catNames, bool[] catActive, int catCount)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
             int id = ReadInt("Номер запису: ", 1, int.MaxValue);
@@ -407,17 +433,19 @@ namespace SportsSection
 
         static void PrintTableHeader()
         {
-            Console.WriteLine($"{"№",4}  {"ПІБ спортсмена",-22} {"Напрямок",-15} {"Трен.",6} {"Абон., грн",11} {"Оплач.",7} {"Рівень",7}");
-            Console.WriteLine(new string('-', 86));
+            Console.WriteLine($"{"№",4}  {"ПІБ спортсмена",-22} {"Напрямок",-15} {"Трен.",6} {"Абон., грн",11} {"Оплач.",7} {"Рівень",-14}");
+            Console.WriteLine(new string('-', 95));
         }
 
         static void PrintRecordRow(
             int i, int[] ids, string[] athleteNames, string[] disciplines,
-            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds)
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int[] catIds, string[] catNames, int catCount)
         {
             string paidText = isPaid[i] ? "так" : "ні";
+            string lvlName = CategoryName(catIds, catNames, catCount, levelIds[i]);
             Console.WriteLine(
-                $"{ids[i],4}  {athleteNames[i],-22} {disciplines[i],-15} {sessionsCount[i],6} {subscriptionFees[i],11:F2} {paidText,7} {levelIds[i],7}");
+                $"{ids[i],4}  {athleteNames[i],-22} {disciplines[i],-15} {sessionsCount[i],6} {subscriptionFees[i],11:F2} {paidText,7} {lvlName,-14}");
         }
 
         static string ReadText(string prompt)
