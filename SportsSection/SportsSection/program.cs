@@ -47,9 +47,9 @@ namespace SportsSection
                     Pause();
                     return true;
                 case "4":
-                    double newValue = ReadDouble("Введіть нове значення (грн або балів): ", 0.0, 100000.0);
+                    double newValue = ReadDouble("Введіть нове значення: ", 0.0, 100000.0);
                     AddValue(values, ref count, newValue, capacity);
-                    Console.WriteLine($"Поточна кількість елементів у Main (через ref): {count}");
+                    Console.WriteLine($"Після додавання count = {count}");
                     Pause();
                     return true;
                 case "5":
@@ -57,6 +57,23 @@ namespace SportsSection
                     Pause();
                     return true;
                 case "6":
+                    if (count <= 0)
+                    {
+                        Console.WriteLine("Масив порожній — видаляти нічого.");
+                    }
+                    else
+                    {
+                        PrintValues(values, count);
+                        int removeNum = ReadInt($"Введіть номер елемента для видалення (1..{count}): ", 1, count);
+                        RemoveAt(values, ref count, removeNum - 1);
+                    }
+                    Pause();
+                    return true;
+                case "7":
+                    PrintStatistics(values, count);
+                    Pause();
+                    return true;
+                case "8":
                     RunValueVsReferenceDemo();
                     Pause();
                     return true;
@@ -78,7 +95,9 @@ namespace SportsSection
             Console.WriteLine("3 - таблиця тренувань (види спорту x періоди)");
             Console.WriteLine("4 - додати значення в масив (ref count)");
             Console.WriteLine("5 - показати всі значення масиву");
-            Console.WriteLine("6 - дослід: значимий тип проти посилального");
+            Console.WriteLine("6 - видалити значення за номером (RemoveAt)");
+            Console.WriteLine("7 - показати статистику (максимум, сума, середнє через out)");
+            Console.WriteLine("8 - дослід: значимий тип проти посилального");
             Console.WriteLine("0 - вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -93,6 +112,73 @@ namespace SportsSection
 
             values[count] = newValue;
             count++;
+        }
+
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: неправильний номер елемента. Масив не змінено.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+
+            count--;
+            Console.WriteLine($"Елемент №{index + 1} видалено. Поточна кількість: {count}");
+        }
+
+        static bool FindMax(double[] values, int count, out double maxValue, out int maxIndex)
+        {
+            if (count <= 0)
+            {
+                maxValue = 0;
+                maxIndex = -1;
+                return false;
+            }
+
+            maxValue = values[0];
+            maxIndex = 0;
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxValue)
+                {
+                    maxValue = values[i];
+                    maxIndex = i;
+                }
+            }
+
+            return true;
+        }
+
+        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
+        {
+            sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                sum += values[i];
+            }
+
+            average = count > 0 ? sum / count : 0;
+        }
+
+        static void PrintStatistics(double[] values, int count)
+        {
+            if (!FindMax(values, count, out double maxValue, out int maxIndex))
+            {
+                Console.WriteLine("Масив порожній — статистику обчислити неможливо.");
+                return;
+            }
+
+            CalculateStatistics(values, count, out double sum, out double average);
+            Console.WriteLine("--- Статистика значень масиву ---");
+            Console.WriteLine($"Кількість елементів: {count}");
+            Console.WriteLine($"Сума:                {sum:F2}");
+            Console.WriteLine($"Середнє значення:    {average:F2}");
+            Console.WriteLine($"Максимум:            {maxValue:F2} (№{maxIndex + 1})");
         }
 
         static void PrintValues(double[] values, int count)
