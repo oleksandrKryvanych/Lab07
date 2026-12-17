@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace SportsSection
@@ -13,31 +14,27 @@ namespace SportsSection
             bool running = true;
             while (running)
             {
-                Console.WriteLine("=== Спортивна секція ===");
-                Console.WriteLine("Користувач: гість");
-                Console.WriteLine("1 - довідка про тему та сутність");
-                Console.WriteLine("2 - табулювання вартості від інтенсивності занять");
-                Console.WriteLine("3 - таблиця тренувань (види спорту x періоди)");
-                Console.WriteLine("4 - показати всіх вихованців (буде пізніше)");
-                Console.WriteLine("5 - додати вихованця (буде пізніше)");
-                Console.WriteLine("0 - вихід");
-                Console.Write("Ваш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine() ?? string.Empty;
                 Console.WriteLine();
 
                 switch (choice.Trim())
                 {
                     case "1":
-                        ShowInfo();
+                        ShowAbout();
                         Pause();
                         break;
                     case "2":
-                        ShowTrainingCostTable();
+                        double from = ReadDouble("Введіть початкову інтенсивність (тренувань/тиж): ", 0.5, 14.0);
+                        double to = ReadDouble("Введіть кінцеву інтенсивність (тренувань/тиж): ", from, 14.0);
+                        double step = ReadDouble("Введіть крок табулювання: ", 0.1, 5.0);
+                        PrintTrainingCostTable(from, to, step);
                         Pause();
                         break;
                     case "3":
-                        ShowSessionsMatrix();
+                        int rows = ReadInt("Введіть кількість рядків (видів спорту): ", 1, 20);
+                        int cols = ReadInt("Введіть кількість стовпців (періодів): ", 1, 20);
+                        PrintSessionsMatrix(rows, cols);
                         Pause();
                         break;
                     case "4":
@@ -57,7 +54,72 @@ namespace SportsSection
             }
         }
 
-        static void ShowInfo()
+        static void ShowMenu()
+        {
+            Console.WriteLine("=== Спортивна секція ===");
+            Console.WriteLine("Користувач: гість");
+            Console.WriteLine("1 - довідка про тему та сутність");
+            Console.WriteLine("2 - табулювання вартості від інтенсивності занять");
+            Console.WriteLine("3 - таблиця тренувань (види спорту x періоди)");
+            Console.WriteLine("4 - показати всіх вихованців (буде пізніше)");
+            Console.WriteLine("5 - додати вихованця (буде пізніше)");
+            Console.WriteLine("0 - вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine() ?? string.Empty;
+
+                if (!int.TryParse(input.Trim(), out int value))
+                {
+                    Console.WriteLine("Помилка: введіть ціле число.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? string.Empty).Trim().Replace(',', '.');
+
+                if (!double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||
+                    double.IsNaN(value) || double.IsInfinity(value))
+                {
+                    Console.WriteLine("Помилка: введіть коректне дійсне число.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static double CalculateMonthlyLoadCost(double sessionsPerWeek, double baseFee, double ratePerSession)
+        {
+            return baseFee + ratePerSession * sessionsPerWeek + 25.0 * Math.Pow(sessionsPerWeek, 1.5);
+        }
+
+        static void ShowAbout()
         {
             Console.WriteLine("--- Довідка про проєкт ---");
             Console.WriteLine("Тема: Спортивна секція");
@@ -74,37 +136,24 @@ namespace SportsSection
             Console.WriteLine("  7. кількість тренувань на тиждень (int)");
         }
 
-        static void ShowTrainingCostTable()
+        static void PrintTrainingCostTable(double from, double to, double step)
         {
             Console.WriteLine("--- Табулювання: орієнтовна вартість місячного навантаження (грн) ---");
-            double from = 1.0;
-            double to = 4.5;
-            double step = 0.5;
-
             Console.WriteLine($"{"Тренувань/тиж",15} {"Вартість (грн)",16}");
             Console.WriteLine("-------------------------------");
 
             for (double load = from; load <= to + 1e-9; load += step)
             {
-                double monthlyCost = 400.0 + 320.0 * load + 25.0 * Math.Pow(load, 1.5);
+                double monthlyCost = CalculateMonthlyLoadCost(load, 400.0, 320.0);
                 Console.WriteLine($"{load,15:F2} {monthlyCost,16:F2}");
             }
         }
 
-        static void ShowSessionsMatrix()
+        static void PrintSessionsMatrix(int rows, int cols)
         {
-            Console.WriteLine("--- Таблиця занять (умовні значення за рядками та стовпцями) ---");
-            Console.Write("Введіть кількість рядків (наприклад, видів спорту): ");
-            string rowsInput = Console.ReadLine() ?? string.Empty;
-
-            Console.Write("Введіть кількість стовпців (наприклад, днів/періодів): ");
-            string colsInput = Console.ReadLine() ?? string.Empty;
-
-            if (!int.TryParse(rowsInput.Trim(), out int rows) ||
-                !int.TryParse(colsInput.Trim(), out int cols) ||
-                rows <= 0 || cols <= 0)
+            if (rows <= 0 || cols <= 0)
             {
-                Console.WriteLine("Помилка: кількість рядків і стовпців має бути додатним цілим числом.");
+                Console.WriteLine("Нема чого виводити.");
                 return;
             }
 
