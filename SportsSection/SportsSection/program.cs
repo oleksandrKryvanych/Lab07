@@ -93,7 +93,58 @@ namespace SportsSection
 
         static void ShowSessionsMatrix()
         {
-            Console.WriteLine("Таблиця поки не зроблена.");
+            Console.WriteLine("--- Таблиця занять (умовні значення за рядками та стовпцями) ---");
+            Console.Write("Введіть кількість рядків (наприклад, видів спорту): ");
+            string rowsInput = Console.ReadLine() ?? string.Empty;
+
+            Console.Write("Введіть кількість стовпців (наприклад, днів/періодів): ");
+            string colsInput = Console.ReadLine() ?? string.Empty;
+
+            if (!int.TryParse(rowsInput.Trim(), out int rows) ||
+                !int.TryParse(colsInput.Trim(), out int cols) ||
+                rows <= 0 || cols <= 0)
+            {
+                Console.WriteLine("Помилка: кількість рядків і стовпців має бути додатним цілим числом.");
+                return;
+            }
+
+            const int colWidth = 9;
+            const int labelWidth = 10;
+
+            Console.WriteLine();
+            Console.Write($"{"Ряд\\Стовп",-labelWidth}");
+            for (int c = 1; c <= cols; c++)
+            {
+                Console.Write($"{"П" + c,colWidth}");
+            }
+            Console.WriteLine($"{"Разом",colWidth}");
+
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
+
+            for (int r = 1; r <= rows; r++)
+            {
+                Console.Write($"{"Вид " + r,-labelWidth}");
+                int rowSum = 0;
+
+                for (int c = 1; c <= cols; c++)
+                {
+                    int value = r * 12 + c * 4;
+                    rowSum += value;
+                    colTotals[c - 1] += value;
+                    Console.Write($"{value,colWidth}");
+                }
+
+                grandTotal += rowSum;
+                Console.WriteLine($"{rowSum,colWidth}");
+            }
+
+            Console.Write($"{"Підсумок",-labelWidth}");
+            for (int c = 0; c < cols; c++)
+            {
+                Console.Write($"{colTotals[c],colWidth}");
+            }
+            Console.WriteLine($"{grandTotal,colWidth}");
         }
 
         static void Pause()
