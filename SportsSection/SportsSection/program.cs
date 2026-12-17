@@ -9,6 +9,7 @@ namespace SportsSection
 
         static void Main(string[] args)
         {
+            // Головна сутність: Спортивна секція
             int[] ids = new int[Capacity];
             string[] athleteNames = new string[Capacity];
             string[] disciplines = new string[Capacity];
@@ -19,12 +20,14 @@ namespace SportsSection
             int count = 0;
             int nextId = 1;
 
+            // Друга сутність: Довідник рівнів підготовки
             int[] catIds = new int[CatCapacity];
             string[] catNames = new string[CatCapacity];
             bool[] catActive = new bool[CatCapacity];
             int catCount = 0;
             int nextCatId = 1;
 
+            // Початкове заповнення довідника (4 позиції)
             SeedCategories(catIds, catNames, catActive, ref catCount, ref nextCatId);
 
             bool running = true;
@@ -39,6 +42,7 @@ namespace SportsSection
                 Console.WriteLine("6 — Видалити запис за номером");
                 Console.WriteLine("7 — Підсумки");
                 Console.WriteLine("8 — Довідник рівнів (перегляд / додати / вимкнути)");
+                Console.WriteLine("9 — Зведена таблиця (2D-масив)");
                 Console.WriteLine("0 — Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = (Console.ReadLine() ?? "").Trim();
@@ -76,6 +80,10 @@ namespace SportsSection
                         break;
                     case "8":
                         CategoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
+                        Pause();
+                        break;
+                    case "9":
+                        PivotTableMenu(levelIds, isPaid, subscriptionFees, count, catIds, catNames, catCount);
                         Pause();
                         break;
                     case "0":
@@ -225,6 +233,98 @@ namespace SportsSection
                 if (idx >= 0 && catActive[idx]) return id;
                 Console.WriteLine("Оберіть код зі списку активних рівнів.");
             }
+        }
+
+        // ==================== ЗВЕДЕНА ТАБЛИЦЯ (2D-МАСИВ) ====================
+
+        static void PivotTableMenu(
+            int[] levelIds, bool[] isPaid, double[] subscriptionFees, int count,
+            int[] catIds, string[] catNames, int catCount)
+        {
+            if (count == 0 || catCount == 0)
+            {
+                Console.WriteLine("Недостатньо даних для побудови зведеної таблиці.");
+                return;
+            }
+
+            Console.WriteLine("Оберіть режим зведеної таблиці:");
+            Console.WriteLine("1 — Кількість записів");
+            Console.WriteLine("2 — Сума вартості абонементів, грн");
+            Console.Write("Ваш вибір: ");
+            string mode = (Console.ReadLine() ?? "").Trim();
+
+            bool bySum = (mode == "2");
+            if (mode != "1" && mode != "2")
+            {
+                Console.WriteLine("Невідомий режим.");
+                return;
+            }
+
+            double[,] grid = BuildGrid(levelIds, isPaid, subscriptionFees, count, catIds, catCount, bySum);
+            PrintPivotTable(grid, catNames, bySum);
+        }
+
+        // Побудова сітки (рядки = категорії, стовпці: 0 = Оплачено, 1 = Не оплачено)
+        static double[,] BuildGrid(
+            int[] levelIds, bool[] isPaid, double[] subscriptionFees, int count,
+            int[] catIds, int catCount, bool bySum)
+        {
+            double[,] grid = new double[catCount, 2];
+
+            for (int k = 0; k < count; k++)
+            {
+                int row = CategoryIndex(catIds, catCount, levelIds[k]);
+                int col = isPaid[k] ? 0 : 1;
+
+                if (row >= 0 && col >= 0)
+                {
+                    grid[row, col] += bySum ? subscriptionFees[k] : 1;
+                }
+            }
+            return grid;
+        }
+
+        static void PrintPivotTable(double[,] grid, string[] catNames, bool bySum)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            double[] colTotals = new double[cols];
+            double grandTotal = 0;
+            string title = bySum ? "Сума абонементів, грн" : "Кількість записів";
+
+            Console.WriteLine($"=== Зведена таблиця ({title}) ===");
+            Console.WriteLine($"{"Рівень",-18} {"Оплачено",12} {"Не оплач.",12} {"Разом",12}");
+            Console.WriteLine(new string('-', 56));
+
+            double sumOfRowTotals = 0;
+            for (int i = 0; i < rows; i++)
+            {
+                double rowTotal = 0;
+                Console.Write($"{catNames[i],-18} ");
+                for (int j = 0; j < cols; j++)
+                {
+                    double val = grid[i, j];
+                    rowTotal += val;
+                    colTotals[j] += val;
+                    Console.Write(bySum ? $"{val,12:F2} " : $"{val,12:F0} ");
+                }
+                sumOfRowTotals += rowTotal;
+                grandTotal += rowTotal;
+                Console.WriteLine(bySum ? $"{rowTotal,12:F2}" : $"{rowTotal,12:F0}");
+            }
+
+            Console.WriteLine(new string('-', 56));
+            Console.Write($"{"Всього",-18} ");
+            double sumOfColTotals = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                sumOfColTotals += colTotals[j];
+                Console.Write(bySum ? $"{colTotals[j],12:F2} " : $"{colTotals[j],12:F0} ");
+            }
+            Console.WriteLine(bySum ? $"{grandTotal,12:F2}" : $"{grandTotal,12:F0}");
+
+            // Контрольна перевірка: сума підсумків рядків == сума підсумків стовпців
+            Console.WriteLine($"\nПеревірка: сума рядків = {sumOfRowTotals:F2}, сума стовпців = {sumOfColTotals:F2} (збігаються: {Math.Abs(sumOfRowTotals - sumOfColTotals) < 0.001}).");
         }
 
         // ==================== ОСНОВНІ ОПЕРАЦІЇ (CRUD) ====================
