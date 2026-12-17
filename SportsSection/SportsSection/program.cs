@@ -59,12 +59,36 @@ namespace SportsSection
 
         static void ShowInfo()
         {
-            Console.WriteLine("Довідка поки не зроблена.");
+            Console.WriteLine("--- Довідка про проєкт ---");
+            Console.WriteLine("Тема: Спортивна секція");
+            Console.WriteLine("Головна сутність: Вихованець");
+            Console.WriteLine("Довідник: Вид спорту (код, назва, чи активний)");
+            Console.WriteLine("Підсумкова величина: розподіл вихованців за віковими групами");
+            Console.WriteLine("\nПоля головної сутності «Вихованець»:");
+            Console.WriteLine("  1. номер (int)");
+            Console.WriteLine("  2. прізвище та ім'я (string)");
+            Console.WriteLine("  3. рік народження (int)");
+            Console.WriteLine("  4. код виду спорту з довідника (int)");
+            Console.WriteLine("  5. розряд (string)");
+            Console.WriteLine("  6. дата вступу (DateTime)");
+            Console.WriteLine("  7. кількість тренувань на тиждень (int)");
         }
 
         static void ShowTrainingCostTable()
         {
-            Console.WriteLine("Табулювання поки не зроблене.");
+            Console.WriteLine("--- Табулювання: орієнтовна вартість місячного навантаження (грн) ---");
+            double from = 1.0;
+            double to = 4.5;
+            double step = 0.5;
+
+            Console.WriteLine($"{"Тренувань/тиж",15} {"Вартість (грн)",16}");
+            Console.WriteLine("-------------------------------");
+
+            for (double load = from; load <= to + 1e-9; load += step)
+            {
+                double monthlyCost = 400.0 + 320.0 * load + 25.0 * Math.Pow(load, 1.5);
+                Console.WriteLine($"{load,15:F2} {monthlyCost,16:F2}");
+            }
         }
 
         static void ShowSessionsMatrix()
@@ -74,7 +98,7 @@ namespace SportsSection
 
         static void Pause()
         {
-           Console.WriteLine("\nНатисніть будь-яку клавішу для продовження...");
+            Console.WriteLine("\nНатисніть будь-яку клавішу для продовження...");
             Console.ReadKey(true);
             Console.Clear();
         }
