@@ -11,60 +11,132 @@ namespace SportsSection
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
+            const int capacity = 100;
+            double[] values = new double[capacity];
+            int count = 0;
+
             bool running = true;
             while (running)
             {
                 ShowMenu();
                 string choice = Console.ReadLine() ?? string.Empty;
                 Console.WriteLine();
+                running = HandleMenuChoice(choice.Trim(), values, ref count, capacity);
+            }
+        }
 
-                switch (choice.Trim())
-                {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "2":
-                        double from = ReadDouble("Введіть початкову інтенсивність (тренувань/тиж): ", 0.5, 14.0);
-                        double to = ReadDouble("Введіть кінцеву інтенсивність (тренувань/тиж): ", from, 14.0);
-                        double step = ReadDouble("Введіть крок табулювання: ", 0.1, 5.0);
-                        PrintTrainingCostTable(from, to, step);
-                        Pause();
-                        break;
-                    case "3":
-                        int rows = ReadInt("Введіть кількість рядків (видів спорту): ", 1, 20);
-                        int cols = ReadInt("Введіть кількість стовпців (періодів): ", 1, 20);
-                        PrintSessionsMatrix(rows, cols);
-                        Pause();
-                        break;
-                    case "4":
-                    case "5":
-                        Console.WriteLine("Цей пункт буде реалізовано в наступних лабораторних роботах.");
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("Роботу завершено. До побачення!");
-                        break;
-                    default:
-                        Console.WriteLine("Немає такого пункту меню. Спробуйте ще раз.");
-                        Pause();
-                        break;
-                }
+        static bool HandleMenuChoice(string choice, double[] values, ref int count, int capacity)
+        {
+            switch (choice)
+            {
+                case "1":
+                    ShowAbout();
+                    Pause();
+                    return true;
+                case "2":
+                    double from = ReadDouble("Введіть початкову інтенсивність (тренувань/тиж): ", 0.5, 14.0);
+                    double to = ReadDouble("Введіть кінцеву інтенсивність (тренувань/тиж): ", from, 14.0);
+                    double step = ReadDouble("Введіть крок табулювання: ", 0.1, 5.0);
+                    PrintTrainingCostTable(from, to, step);
+                    Pause();
+                    return true;
+                case "3":
+                    int rows = ReadInt("Введіть кількість рядків (видів спорту): ", 1, 20);
+                    int cols = ReadInt("Введіть кількість стовпців (періодів): ", 1, 20);
+                    PrintSessionsMatrix(rows, cols);
+                    Pause();
+                    return true;
+                case "4":
+                    double newValue = ReadDouble("Введіть нове значення (грн або балів): ", 0.0, 100000.0);
+                    AddValue(values, ref count, newValue, capacity);
+                    Console.WriteLine($"Поточна кількість елементів у Main (через ref): {count}");
+                    Pause();
+                    return true;
+                case "5":
+                    PrintValues(values, count);
+                    Pause();
+                    return true;
+                case "6":
+                    RunValueVsReferenceDemo();
+                    Pause();
+                    return true;
+                case "0":
+                    Console.WriteLine("Роботу завершено. До побачення!");
+                    return false;
+                default:
+                    Console.WriteLine("Немає такого пункту меню. Спробуйте ще раз.");
+                    Pause();
+                    return true;
             }
         }
 
         static void ShowMenu()
         {
             Console.WriteLine("=== Спортивна секція ===");
-            Console.WriteLine("Користувач: гість");
             Console.WriteLine("1 - довідка про тему та сутність");
             Console.WriteLine("2 - табулювання вартості від інтенсивності занять");
             Console.WriteLine("3 - таблиця тренувань (види спорту x періоди)");
-            Console.WriteLine("4 - показати всіх вихованців (буде пізніше)");
-            Console.WriteLine("5 - додати вихованця (буде пізніше)");
+            Console.WriteLine("4 - додати значення в масив (ref count)");
+            Console.WriteLine("5 - показати всі значення масиву");
+            Console.WriteLine("6 - дослід: значимий тип проти посилального");
             Console.WriteLine("0 - вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        static void AddValue(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Місця більше немає.");
+                return;
+            }
+
+            values[count] = newValue;
+            count++;
+        }
+
+        static void PrintValues(double[] values, int count)
+        {
+            if (count <= 0)
+            {
+                Console.WriteLine("Масив порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",-6} {"Значення",14}");
+            Console.WriteLine("---------------------");
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,-6} {values[i],14:F2}");
+            }
+        }
+
+        static void TryChangeIntWithoutRef(int value)
+        {
+            value = 999;
+        }
+
+        static void ChangeFirstElement(int[] numbers)
+        {
+            if (numbers.Length > 0)
+            {
+                numbers[0] = 999;
+            }
+        }
+
+        static void RunValueVsReferenceDemo()
+        {
+            int originalInt = 50;
+            int[] originalArray = { 50, 70, 90 };
+
+            Console.WriteLine("--- Дослід: значимий тип vs посилальний ---");
+            Console.WriteLine($"До виклику TryChangeIntWithoutRef: originalInt = {originalInt}");
+            TryChangeIntWithoutRef(originalInt);
+            Console.WriteLine($"Після виклику TryChangeIntWithoutRef: originalInt = {originalInt} (не змінився, передавалася копія)");
+
+            Console.WriteLine($"\nДо виклику ChangeFirstElement: originalArray[0] = {originalArray[0]}");
+            ChangeFirstElement(originalArray);
+            Console.WriteLine($"Після виклику ChangeFirstElement: originalArray[0] = {originalArray[0]} (змінився, передалося посилання)");
         }
 
         static int ReadInt(string prompt, int min, int max)
