@@ -29,6 +29,7 @@ namespace SportsSection
                 Console.WriteLine("4 — Пошук (за текстом / за діапазоном вартості)");
                 Console.WriteLine("5 — Змінити запис за номером");
                 Console.WriteLine("6 — Видалити запис за номером");
+                Console.WriteLine("7 — Підсумки");
                 Console.WriteLine("0 — Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = (Console.ReadLine() ?? "").Trim();
@@ -58,6 +59,10 @@ namespace SportsSection
                         break;
                     case "6":
                         DeleteRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count);
+                        Pause();
+                        break;
+                    case "7":
+                        PrintSummary(ids, subscriptionFees, count);
                         Pause();
                         break;
                     case "0":
@@ -411,6 +416,73 @@ namespace SportsSection
 
             count--;
             Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {count}.");
+        }
+
+        static bool CalculateSummary(
+            int[] ids, double[] subscriptionFees, int count,
+            out double totalSum, out double average,
+            out double maxFee, out int maxId,
+            out double minFee, out int minId)
+        {
+            if (count == 0)
+            {
+                totalSum = 0;
+                average = 0;
+                maxFee = 0;
+                maxId = -1;
+                minFee = 0;
+                minId = -1;
+                return false;
+            }
+
+            totalSum = subscriptionFees[0];
+            maxFee = subscriptionFees[0];
+            maxId = ids[0];
+            minFee = subscriptionFees[0];
+            minId = ids[0];
+
+            for (int i = 1; i < count; i++)
+            {
+                double fee = subscriptionFees[i];
+                totalSum += fee;
+
+                if (fee > maxFee)
+                {
+                    maxFee = fee;
+                    maxId = ids[i];
+                }
+
+                if (fee < minFee)
+                {
+                    minFee = fee;
+                    minId = ids[i];
+                }
+            }
+
+            average = totalSum / count;
+            return true;
+        }
+
+        static void PrintSummary(int[] ids, double[] subscriptionFees, int count)
+        {
+            bool hasData = CalculateSummary(
+                ids, subscriptionFees, count,
+                out double totalSum, out double average,
+                out double maxFee, out int maxId,
+                out double minFee, out int minId);
+
+            if (!hasData)
+            {
+                Console.WriteLine("Сховище порожнє. Неможливо обчислити підсумки.");
+                return;
+            }
+
+            Console.WriteLine("=== Підсумки ===");
+            Console.WriteLine($"Кількість записів: {count}");
+            Console.WriteLine($"Загальна сума абонементів: {totalSum:F2} грн");
+            Console.WriteLine($"Середня вартість абонемента: {average:F2} грн");
+            Console.WriteLine($"Найдорожчий абонемент: {maxFee:F2} грн (запис №{maxId})");
+            Console.WriteLine($"Найдешевший абонемент: {minFee:F2} грн (запис №{minId})");
         }
 
         static void PrintTableHeader()
