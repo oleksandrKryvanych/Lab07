@@ -34,7 +34,7 @@ namespace SportsSection
                 Console.WriteLine("1 — Показати всі записи");
                 Console.WriteLine("2 — Додати запис");
                 Console.WriteLine("3 — Заповнити тестовими даними (6 записів)");
-                Console.WriteLine("4 — Пошук (за текстом / за діапазоном вартості)");
+                Console.WriteLine("4 — Пошук (усі текстові поля / діапазон вартості)");
                 Console.WriteLine("5 — Змінити запис за номером");
                 Console.WriteLine("6 — Видалити запис за номером");
                 Console.WriteLine("7 — Підсумки");
@@ -155,6 +155,13 @@ namespace SportsSection
                 }
                 return value;
             }
+        }
+
+        static bool MatchText(string source, string query, bool startsWithOnly)
+        {
+            if (startsWithOnly)
+                return source.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            return source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // ==================== ДОВІДНИК КАТЕГОРІЙ ====================
@@ -461,26 +468,12 @@ namespace SportsSection
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
 
-            Console.WriteLine("1 — Пошук за частиною ПІБ (без регістру)");
+            Console.WriteLine("1 — Пошук одразу по всіх текстових полях (ПІБ, вид спорту, рівень)");
             Console.WriteLine("2 — Пошук за діапазоном вартості");
             string sub = (Console.ReadLine() ?? "").Trim();
             if (sub == "1")
             {
-                Console.Write("Частина ПІБ: ");
-                string q = Normalize(Console.ReadLine() ?? "");
-                if (q.Length == 0) { Console.WriteLine("Пошуковий запит порожній — нічого шукати."); return; }
-
-                int found = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    if (athleteNames[i].IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        if (found == 0) PrintTableHeader();
-                        PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
-                        found++;
-                    }
-                }
-                Console.WriteLine(found == 0 ? $"За запитом «{q}» нічого не знайдено." : $"Знайдено: {found}.");
+                SearchByTextAllFields(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catCount);
             }
             else if (sub == "2")
             {
@@ -499,6 +492,51 @@ namespace SportsSection
                 }
                 Console.WriteLine(found == 0 ? "Нічого не знайдено." : $"Знайдено: {found}.");
             }
+        }
+
+        static void SearchByTextAllFields(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int count, int[] catIds, string[] catNames, int catCount)
+        {
+            Console.Write("Введіть пошуковий запит: ");
+            string query = Normalize(Console.ReadLine() ?? "");
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Пошуковий запит порожній — нічого шукати.");
+                return;
+            }
+
+            Console.WriteLine("Режим пошуку: 1 — будь-де в рядку, 2 — тільки з початку");
+            Console.Write("Ваш вибір: ");
+            bool startsWithOnly = ((Console.ReadLine() ?? "").Trim() == "2");
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                string lvlName = CategoryName(catIds, catNames, catCount, levelIds[i]);
+                string matchedFields = "";
+
+                if (MatchText(athleteNames[i], query, startsWithOnly))
+                    matchedFields += "ПІБ; ";
+                if (MatchText(disciplines[i], query, startsWithOnly))
+                    matchedFields += "Вид спорту; ";
+                if (MatchText(lvlName, query, startsWithOnly))
+                    matchedFields += "Рівень; ";
+
+                if (matchedFields.Length > 0)
+                {
+                    if (found == 0) PrintTableHeader();
+                    PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
+                    Console.WriteLine($"      ↳ Збіг у полі: {matchedFields.TrimEnd(' ', ';')}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            else
+                Console.WriteLine($"Знайдено записів: {found}.");
         }
 
         static void EditRecord(
