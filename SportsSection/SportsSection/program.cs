@@ -39,7 +39,6 @@ namespace SportsSection
             SeedCategories(catIds, catNames, catActive, ref catCount, ref nextCatId);
             SeedAdmin(userIds, logins, passwordHashes, fullNames, roles, userActive, ref userCount, ref nextUserId);
 
-            // Екран входу / реєстрації (до входу жодна дія меню недоступна)
             int currentUser = -1;
             while (currentUser == -1)
             {
@@ -75,17 +74,30 @@ namespace SportsSection
             bool running = true;
             while (running)
             {
-                Console.WriteLine($"=== Спортивна секція ({fullNames[currentUser]}, {roles[currentUser]}) ===");
+                string role = roles[currentUser];
+                bool isAdmin = (role == "адміністратор");
+
+                Console.WriteLine($"=== Спортивна секція ({fullNames[currentUser]}, {role}) ===");
                 Console.WriteLine("1 — Показати всі записи");
-                Console.WriteLine("2 — Додати запис");
-                Console.WriteLine("3 — Заповнити тестовими даними (6 записів)");
+                if (isAdmin)
+                {
+                    Console.WriteLine("2 — Додати запис");
+                    Console.WriteLine("3 — Заповнити тестовими даними (6 записів)");
+                }
                 Console.WriteLine("4 — Пошук (усі текстові поля / діапазон вартості)");
-                Console.WriteLine("5 — Змінити запис за номером");
-                Console.WriteLine("6 — Видалити запис за номером");
+                if (isAdmin)
+                {
+                    Console.WriteLine("5 — Змінити запис за номером");
+                    Console.WriteLine("6 — Видалити запис за номером");
+                }
                 Console.WriteLine("7 — Підсумки");
-                Console.WriteLine("8 — Довідник рівнів");
+                if (isAdmin)
+                {
+                    Console.WriteLine("8 — Довідник рівнів");
+                }
                 Console.WriteLine("9 — Зведена таблиця (2D-масив)");
                 Console.WriteLine("10 — Дослід кодів символів (ASCII / Unicode / UTF-8)");
+                Console.WriteLine("11 — Змінити пароль");
                 Console.WriteLine("0 — Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = (Console.ReadLine() ?? "").Trim();
@@ -98,11 +110,11 @@ namespace SportsSection
                         Pause();
                         break;
                     case "2":
-                        AddRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId, catIds, catNames, catActive, catCount);
+                        AddRecord(role, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId, catIds, catNames, catActive, catCount);
                         Pause();
                         break;
                     case "3":
-                        SeedTestData(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId);
+                        SeedTestData(role, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId);
                         Pause();
                         break;
                     case "4":
@@ -110,11 +122,11 @@ namespace SportsSection
                         Pause();
                         break;
                     case "5":
-                        EditRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catActive, catCount);
+                        EditRecord(role, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count, catIds, catNames, catActive, catCount);
                         Pause();
                         break;
                     case "6":
-                        DeleteRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count);
+                        DeleteRecord(role, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count);
                         Pause();
                         break;
                     case "7":
@@ -122,7 +134,7 @@ namespace SportsSection
                         Pause();
                         break;
                     case "8":
-                        CategoryMenu(catIds, catNames, catActive, ref catCount, ref nextCatId);
+                        CategoryMenu(role, catIds, catNames, catActive, ref catCount, ref nextCatId);
                         Pause();
                         break;
                     case "9":
@@ -131,6 +143,10 @@ namespace SportsSection
                         break;
                     case "10":
                         InspectTextCodes();
+                        Pause();
+                        break;
+                    case "11":
+                        ChangePassword(currentUser, passwordHashes);
                         Pause();
                         break;
                     case "0":
@@ -144,7 +160,14 @@ namespace SportsSection
             }
         }
 
-        // ==================== ВХІД І РЕЄСТРАЦІЯ ====================
+        // ==================== ПЕРЕВІРКА ПРАВ ТА ПАРОЛІ ====================
+
+        static bool RequireAdmin(string role)
+        {
+            if (role == "адміністратор") return true;
+            Console.WriteLine("Відмова: ця дія доступна лише адміністратору.");
+            return false;
+        }
 
         static int PasswordHash(string password)
         {
@@ -178,6 +201,33 @@ namespace SportsSection
                 password += key.KeyChar;
                 Console.Write("*");
             }
+        }
+
+        static void ChangePassword(int currentUser, int[] passwordHashes)
+        {
+            string currentPwd = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(currentPwd) != passwordHashes[currentUser])
+            {
+                Console.WriteLine("Поточний пароль неправильний.");
+                return;
+            }
+
+            string newPwd1 = ReadPassword("Новий пароль (мінімум 4 символи): ");
+            if (newPwd1.Length < 4)
+            {
+                Console.WriteLine("Новий пароль закороткий.");
+                return;
+            }
+
+            string newPwd2 = ReadPassword("Повторіть новий пароль: ");
+            if (newPwd1 != newPwd2)
+            {
+                Console.WriteLine("Паролі не збігаються. Пароль не змінено.");
+                return;
+            }
+
+            passwordHashes[currentUser] = PasswordHash(newPwd1);
+            Console.WriteLine("Пароль успішно змінено.");
         }
 
         static void SeedAdmin(
@@ -352,8 +402,9 @@ namespace SportsSection
             }
         }
 
-        static void CategoryMenu(int[] catIds, string[] catNames, bool[] catActive, ref int catCount, ref int nextCatId)
+        static void CategoryMenu(string role, int[] catIds, string[] catNames, bool[] catActive, ref int catCount, ref int nextCatId)
         {
+            if (!RequireAdmin(role)) return;
             Console.WriteLine("1 — Показати всі позиції\n2 — Додати нову позицію\n3 — Вимкнути позицію");
             string sub = (Console.ReadLine() ?? "").Trim();
             if (sub == "1") PrintCategories(catIds, catNames, catActive, catCount, false);
@@ -432,10 +483,11 @@ namespace SportsSection
                 Console.WriteLine($"{Fit(catNames[i], 18)} {grid[i, 0],10:F2} {grid[i, 1],10:F2} {(grid[i, 0] + grid[i, 1]),10:F2}");
         }
 
-        // ==================== CRUD ====================
+        // ==================== CRUD ІЗ ПЕРЕВІРКОЮ РОЛІ ====================
 
-        static void AddRecord(int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count, ref int nextId, int[] catIds, string[] catNames, bool[] catActive, int catCount)
+        static void AddRecord(string role, int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count, ref int nextId, int[] catIds, string[] catNames, bool[] catActive, int catCount)
         {
+            if (!RequireAdmin(role)) return;
             if (count == Capacity || !HasActiveCategories(catActive, catCount)) return;
             ids[count] = nextId++;
             athleteNames[count] = ReadNameText("ПІБ спортсмена: ", 2, 50);
@@ -455,8 +507,9 @@ namespace SportsSection
                 PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, catIds, catNames, catCount);
         }
 
-        static void SeedTestData(int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count, ref int nextId)
+        static void SeedTestData(string role, int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count, ref int nextId)
         {
+            if (!RequireAdmin(role)) return;
             string[] sampleNames = { "Іван Петренко", "Олена Коваль", "Максим Бондар", "Анна Шевченко", "Дмитро Ткач", "Софія Мельник" };
             string[] sampleDisciplines = { "Футбол", "Плавання", "Бокс", "Легка атлетика", "Баскетбол", "Плавання" };
             int[] sampleSessions = { 12, 8, 16, 10, 12, 6 };
@@ -492,8 +545,9 @@ namespace SportsSection
             }
         }
 
-        static void EditRecord(int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, int count, int[] catIds, string[] catNames, bool[] catActive, int catCount)
+        static void EditRecord(string role, int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, int count, int[] catIds, string[] catNames, bool[] catActive, int catCount)
         {
+            if (!RequireAdmin(role)) return;
             int idx = FindIndexById(ids, count, ReadInt("Номер запису: ", 1, int.MaxValue));
             if (idx == -1) return;
             Console.Write($"ПІБ [{athleteNames[idx]}]: ");
@@ -501,8 +555,9 @@ namespace SportsSection
             if (n.Length > 0 && LooksLikeName(n)) athleteNames[idx] = n;
         }
 
-        static void DeleteRecord(int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count)
+        static void DeleteRecord(string role, int[] ids, string[] athleteNames, string[] disciplines, int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds, ref int count)
         {
+            if (!RequireAdmin(role)) return;
             int idx = FindIndexById(ids, count, ReadInt("Номер запису: ", 1, int.MaxValue));
             if (idx == -1) return;
             for (int i = idx; i < count - 1; i++)
