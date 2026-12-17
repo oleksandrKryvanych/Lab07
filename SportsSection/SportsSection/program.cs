@@ -119,6 +119,11 @@ namespace SportsSection
             return baseFee + ratePerSession * sessionsPerWeek + 25.0 * Math.Pow(sessionsPerWeek, 1.5);
         }
 
+        static int CalculateSessionCell(int sportRow, int periodCol)
+        {
+            return sportRow * 12 + periodCol * 4;
+        }
+
         static void ShowAbout()
         {
             Console.WriteLine("--- Довідка про проєкт ---");
@@ -178,7 +183,7 @@ namespace SportsSection
 
                 for (int c = 1; c <= cols; c++)
                 {
-                    int value = r * 12 + c * 4;
+                    int value = CalculateSessionCell(r, c);
                     rowSum += value;
                     colTotals[c - 1] += value;
                     Console.Write($"{value,colWidth}");
