@@ -27,6 +27,8 @@ namespace SportsSection
                 Console.WriteLine("2 — Додати запис");
                 Console.WriteLine("3 — Заповнити тестовими даними (6 записів)");
                 Console.WriteLine("4 — Пошук (за текстом / за діапазоном вартості)");
+                Console.WriteLine("5 — Змінити запис за номером");
+                Console.WriteLine("6 — Видалити запис за номером");
                 Console.WriteLine("0 — Вихід");
                 Console.Write("Ваш вибір: ");
                 string choice = (Console.ReadLine() ?? "").Trim();
@@ -48,6 +50,14 @@ namespace SportsSection
                         break;
                     case "4":
                         SearchMenu(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        Pause();
+                        break;
+                    case "5":
+                        EditRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        Pause();
+                        break;
+                    case "6":
+                        DeleteRecord(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count);
                         Pause();
                         break;
                     case "0":
@@ -267,6 +277,140 @@ namespace SportsSection
                 Console.WriteLine(new string('-', 86));
                 Console.WriteLine($"Знайдено записів: {found}.");
             }
+        }
+
+        static void EditRecord(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер запису для зміни: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} немає.");
+                return;
+            }
+
+            Console.WriteLine("Натисніть Enter, щоб залишити поле без змін.");
+
+            Console.Write($"ПІБ спортсмена [{athleteNames[index]}]: ");
+            string nameInput = (Console.ReadLine() ?? "").Trim();
+            if (nameInput.Length > 0)
+            {
+                athleteNames[index] = nameInput;
+            }
+
+            Console.Write($"Вид спорту [{disciplines[index]}]: ");
+            string discInput = (Console.ReadLine() ?? "").Trim();
+            if (discInput.Length > 0)
+            {
+                disciplines[index] = discInput;
+            }
+
+            Console.Write($"Кількість тренувань (1-31) [{sessionsCount[index]}]: ");
+            string sessInput = (Console.ReadLine() ?? "").Trim();
+            if (sessInput.Length > 0)
+            {
+                if (int.TryParse(sessInput, out int newSess) && newSess >= 1 && newSess <= 31)
+                {
+                    sessionsCount[index] = newSess;
+                }
+                else
+                {
+                    Console.WriteLine("Некоректне число — залишено старе значення.");
+                }
+            }
+
+            Console.Write($"Вартість абонемента, грн (0-50000) [{subscriptionFees[index]:F2}]: ");
+            string feeInput = (Console.ReadLine() ?? "").Trim();
+            if (feeInput.Length > 0)
+            {
+                if (double.TryParse(feeInput, out double newFee) && newFee >= 0 && newFee <= 50000)
+                {
+                    subscriptionFees[index] = newFee;
+                }
+                else
+                {
+                    Console.WriteLine("Некоректна сума — залишено старе значення.");
+                }
+            }
+
+            string currentPaid = isPaid[index] ? "так" : "ні";
+            Console.Write($"Абонемент оплачено? (так/ні) [{currentPaid}]: ");
+            string paidInput = (Console.ReadLine() ?? "").Trim().ToLower();
+            if (paidInput == "так" || paidInput == "т")
+            {
+                isPaid[index] = true;
+            }
+            else if (paidInput == "ні" || paidInput == "н")
+            {
+                isPaid[index] = false;
+            }
+
+            Console.Write($"Рівень підготовки (1-3) [{levelIds[index]}]: ");
+            string levelInput = (Console.ReadLine() ?? "").Trim();
+            if (levelInput.Length > 0)
+            {
+                if (int.TryParse(levelInput, out int newLevel) && newLevel >= 1 && newLevel <= 3)
+                {
+                    levelIds[index] = newLevel;
+                }
+                else
+                {
+                    Console.WriteLine("Некоректний код — залишено старе значення.");
+                }
+            }
+
+            Console.WriteLine($"Запис №{ids[index]} оновлено.");
+        }
+
+        static void DeleteRecord(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            ref int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер запису для видалення: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} немає.");
+                return;
+            }
+
+            Console.Write($"Видалити запис №{id} ({athleteNames[index]})? (так/ні): ");
+            string confirm = (Console.ReadLine() ?? "").Trim().ToLower();
+            if (confirm != "так")
+            {
+                Console.WriteLine("Скасовано.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                athleteNames[i] = athleteNames[i + 1];
+                disciplines[i] = disciplines[i + 1];
+                sessionsCount[i] = sessionsCount[i + 1];
+                subscriptionFees[i] = subscriptionFees[i + 1];
+                isPaid[i] = isPaid[i + 1];
+                levelIds[i] = levelIds[i + 1];
+            }
+
+            count--;
+            Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {count}.");
         }
 
         static void PrintTableHeader()
