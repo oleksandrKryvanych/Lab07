@@ -8,14 +8,13 @@ namespace SportsSection
 
         static void Main(string[] args)
         {
-            // Паралельні масиви для головної сутності (Спортивна секція)
             int[] ids = new int[Capacity];
-            string[] athleteNames = new string[Capacity];      // ПІБ спортсмена
-            string[] disciplines = new string[Capacity];       // Вид спорту / напрямок
-            int[] sessionsCount = new int[Capacity];           // Кількість відвідувань за місяць
-            double[] subscriptionFees = new double[Capacity];  // Вартість абонемента (грн)
-            bool[] isPaid = new bool[Capacity];                // Чи оплачено абонемент
-            int[] levelIds = new int[Capacity];                // Код рівня підготовки (1-3)
+            string[] athleteNames = new string[Capacity];
+            string[] disciplines = new string[Capacity];
+            int[] sessionsCount = new int[Capacity];
+            double[] subscriptionFees = new double[Capacity];
+            bool[] isPaid = new bool[Capacity];
+            int[] levelIds = new int[Capacity];
 
             int count = 0;
             int nextId = 1;
@@ -27,9 +26,10 @@ namespace SportsSection
                 Console.WriteLine("1 — Показати всі записи");
                 Console.WriteLine("2 — Додати запис");
                 Console.WriteLine("3 — Заповнити тестовими даними (6 записів)");
+                Console.WriteLine("4 — Пошук (за текстом / за діапазоном вартості)");
                 Console.WriteLine("0 — Вихід");
                 Console.Write("Ваш вибір: ");
-                string choice = Console.ReadLine();
+                string choice = (Console.ReadLine() ?? "").Trim();
 
                 Console.Clear();
                 switch (choice)
@@ -46,6 +46,10 @@ namespace SportsSection
                         SeedTestData(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, ref count, ref nextId);
                         Pause();
                         break;
+                    case "4":
+                        SearchMenu(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+                        Pause();
+                        break;
                     case "0":
                         running = false;
                         break;
@@ -57,7 +61,6 @@ namespace SportsSection
             }
         }
 
-        // Збирання полів у локальні змінні та запис у паралельні масиви
         static void AddRecord(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
@@ -76,7 +79,6 @@ namespace SportsSection
             bool paid = ReadBool("Абонемент оплачено? (так/ні): ");
             int level = ReadInt("Код рівня підготовки (1-початківець, 2-середній, 3-профі): ", 1, 3);
 
-            // Запис усіх полів під одним індексом count
             ids[count] = nextId;
             athleteNames[count] = name;
             disciplines[count] = discipline;
@@ -91,7 +93,6 @@ namespace SportsSection
             Console.WriteLine($"Додано запис №{ids[count - 1]}.");
         }
 
-        // Виведення всіх записів таблицею + підсумкова величина
         static void PrintAllRecords(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
@@ -103,24 +104,15 @@ namespace SportsSection
                 return;
             }
 
-            Console.WriteLine($"{"№",4}  {"ПІБ спортсмена",-24} {"Напрямок",-16} {"Тренув.",8} {"Абон., грн",12} {"Оплач.",8} {"Рівень",7}");
-            Console.WriteLine(new string('-', 86));
-
+            PrintTableHeader();
             for (int i = 0; i < count; i++)
             {
-                string paidText = isPaid[i] ? "так" : "ні";
-                Console.WriteLine(
-                    $"{ids[i],4}  {athleteNames[i],-24} {disciplines[i],-16} {sessionsCount[i],8} {subscriptionFees[i],12:F2} {paidText,8} {levelIds[i],7}");
+                PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
             }
-
             Console.WriteLine(new string('-', 86));
             Console.WriteLine($"Записів: {count}.");
-
-            double totalRevenue = CalculateTotalRevenue(subscriptionFees, count);
-            Console.WriteLine($"Загальна сума абонементів: {totalRevenue:F2} грн.");
         }
 
-        // Автоматичне заповнення 6 тестовими записами без запитань
         static void SeedTestData(
             int[] ids, string[] athleteNames, string[] disciplines,
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
@@ -158,20 +150,138 @@ namespace SportsSection
             Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
-        // Рівень Б: окремий метод підрахунку підсумкової величини
-        static double CalculateTotalRevenue(double[] subscriptionFees, int count)
+        static int FindIndexById(int[] ids, int count, int id)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        static void SearchMenu(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int count)
         {
             if (count == 0)
             {
-                return 0;
+                Console.WriteLine("Сховище порожнє. Немає чого шукати.");
+                return;
             }
 
-            double sum = 0;
+            Console.WriteLine("1 — Пошук за частиною ПІБ спортсмена");
+            Console.WriteLine("2 — Пошук за діапазоном вартості абонемента");
+            Console.Write("Оберіть тип пошуку: ");
+            string subChoice = (Console.ReadLine() ?? "").Trim();
+
+            if (subChoice == "1")
+            {
+                SearchByName(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+            }
+            else if (subChoice == "2")
+            {
+                SearchByFeeRange(ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds, count);
+            }
+            else
+            {
+                Console.WriteLine("Невідомий тип пошуку.");
+            }
+        }
+
+        static void SearchByName(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int count)
+        {
+            Console.Write("Введіть частину ПІБ: ");
+            string query = (Console.ReadLine() ?? "").Trim();
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Пошуковий запит не може бути порожнім.");
+                return;
+            }
+
+            int found = 0;
             for (int i = 0; i < count; i++)
             {
-                sum += subscriptionFees[i];
+                if (athleteNames[i].Contains(query))
+                {
+                    if (found == 0)
+                    {
+                        PrintTableHeader();
+                    }
+                    PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
+                    found++;
+                }
             }
-            return sum;
+
+            if (found == 0)
+            {
+                Console.WriteLine("За вашим запитом нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine(new string('-', 86));
+                Console.WriteLine($"Знайдено записів: {found}.");
+            }
+        }
+
+        static void SearchByFeeRange(
+            int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
+            int count)
+        {
+            double from = ReadDouble("Вартість ВІД, грн: ", 0, 50000);
+            double to = ReadDouble("Вартість ДО, грн: ", 0, 50000);
+
+            if (from > to)
+            {
+                Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+                return;
+            }
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (subscriptionFees[i] >= from && subscriptionFees[i] <= to)
+                {
+                    if (found == 0)
+                    {
+                        PrintTableHeader();
+                    }
+                    PrintRecordRow(i, ids, athleteNames, disciplines, sessionsCount, subscriptionFees, isPaid, levelIds);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("У вказаному діапазоні записів не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine(new string('-', 86));
+                Console.WriteLine($"Знайдено записів: {found}.");
+            }
+        }
+
+        static void PrintTableHeader()
+        {
+            Console.WriteLine($"{"№",4}  {"ПІБ спортсмена",-24} {"Напрямок",-16} {"Тренув.",8} {"Абон., грн",12} {"Оплач.",8} {"Рівень",7}");
+            Console.WriteLine(new string('-', 86));
+        }
+
+        static void PrintRecordRow(
+            int i, int[] ids, string[] athleteNames, string[] disciplines,
+            int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds)
+        {
+            string paidText = isPaid[i] ? "так" : "ні";
+            Console.WriteLine(
+                $"{ids[i],4}  {athleteNames[i],-24} {disciplines[i],-16} {sessionsCount[i],8} {subscriptionFees[i],12:F2} {paidText,8} {levelIds[i],7}");
         }
 
         static string ReadText(string prompt)
@@ -179,7 +289,7 @@ namespace SportsSection
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string input = Console.ReadLine() ?? "";
                 if (!string.IsNullOrWhiteSpace(input))
                 {
                     return input.Trim();
@@ -193,7 +303,7 @@ namespace SportsSection
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string input = Console.ReadLine() ?? "";
                 if (int.TryParse(input, out int value) && value >= min && value <= max)
                 {
                     return value;
@@ -207,7 +317,7 @@ namespace SportsSection
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
+                string input = Console.ReadLine() ?? "";
                 if (double.TryParse(input, out double value) && value >= min && value <= max)
                 {
                     return value;
