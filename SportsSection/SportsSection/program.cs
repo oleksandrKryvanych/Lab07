@@ -9,7 +9,6 @@ namespace SportsSection
 
         static void Main(string[] args)
         {
-            // Головна сутність: Спортивна секція
             int[] ids = new int[Capacity];
             string[] athleteNames = new string[Capacity];
             string[] disciplines = new string[Capacity];
@@ -20,14 +19,12 @@ namespace SportsSection
             int count = 0;
             int nextId = 1;
 
-            // Друга сутність: Довідник рівнів підготовки
             int[] catIds = new int[CatCapacity];
             string[] catNames = new string[CatCapacity];
             bool[] catActive = new bool[CatCapacity];
             int catCount = 0;
             int nextCatId = 1;
 
-            // Початкове заповнення довідника (4 позиції)
             SeedCategories(catIds, catNames, catActive, ref catCount, ref nextCatId);
 
             bool running = true;
@@ -95,6 +92,44 @@ namespace SportsSection
                         break;
                 }
             }
+        }
+
+        // ==================== ОБРОБКА РЯДКІВ ====================
+
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        static string Fit(string value, int width)
+        {
+            if (value == null) value = "";
+            if (value.Length <= width) return value.PadRight(width);
+            return value.Substring(0, width - 1) + "…";
+        }
+
+        static bool LooksLikeName(string value)
+        {
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letters++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'')
+                {
+                    return false;
+                }
+            }
+            return letters >= 2;
         }
 
         // ==================== ДОВІДНИК КАТЕГОРІЙ ====================
@@ -184,16 +219,8 @@ namespace SportsSection
 
             int id = ReadInt("Код рівня для вимкнення: ", 1, int.MaxValue);
             int idx = CategoryIndex(catIds, catCount, id);
-            if (idx == -1)
-            {
-                Console.WriteLine("Позиції з таким кодом немає.");
-                return;
-            }
-            if (!catActive[idx])
-            {
-                Console.WriteLine("Ця позиція вже вимкнена.");
-                return;
-            }
+            if (idx == -1) { Console.WriteLine("Позиції з таким кодом немає."); return; }
+            if (!catActive[idx]) { Console.WriteLine("Ця позиція вже вимкнена."); return; }
 
             catActive[idx] = false;
             Console.WriteLine($"Рівень «{catNames[idx]}» вимкнено. Старі записи зберегли його назву.");
@@ -235,7 +262,7 @@ namespace SportsSection
             }
         }
 
-        // ==================== ЗВЕДЕНА ТАБЛИЦЯ (2D-МАСИВ) ====================
+        // ==================== ЗВЕДЕНА ТАБЛИЦЯ ====================
 
         static void PivotTableMenu(
             int[] levelIds, bool[] isPaid, double[] subscriptionFees, int count,
@@ -254,32 +281,23 @@ namespace SportsSection
             string mode = (Console.ReadLine() ?? "").Trim();
 
             bool bySum = (mode == "2");
-            if (mode != "1" && mode != "2")
-            {
-                Console.WriteLine("Невідомий режим.");
-                return;
-            }
+            if (mode != "1" && mode != "2") { Console.WriteLine("Невідомий режим."); return; }
 
             double[,] grid = BuildGrid(levelIds, isPaid, subscriptionFees, count, catIds, catCount, bySum);
             PrintPivotTable(grid, catNames, bySum);
         }
 
-        // Побудова сітки (рядки = категорії, стовпці: 0 = Оплачено, 1 = Не оплачено)
         static double[,] BuildGrid(
             int[] levelIds, bool[] isPaid, double[] subscriptionFees, int count,
             int[] catIds, int catCount, bool bySum)
         {
             double[,] grid = new double[catCount, 2];
-
             for (int k = 0; k < count; k++)
             {
                 int row = CategoryIndex(catIds, catCount, levelIds[k]);
                 int col = isPaid[k] ? 0 : 1;
-
                 if (row >= 0 && col >= 0)
-                {
                     grid[row, col] += bySum ? subscriptionFees[k] : 1;
-                }
             }
             return grid;
         }
@@ -289,14 +307,13 @@ namespace SportsSection
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
             double[] colTotals = new double[cols];
-            double grandTotal = 0;
+            double grandTotal = 0, sumOfRowTotals = 0;
             string title = bySum ? "Сума абонементів, грн" : "Кількість записів";
 
             Console.WriteLine($"=== Зведена таблиця ({title}) ===");
             Console.WriteLine($"{"Рівень",-18} {"Оплачено",12} {"Не оплач.",12} {"Разом",12}");
             Console.WriteLine(new string('-', 56));
 
-            double sumOfRowTotals = 0;
             for (int i = 0; i < rows; i++)
             {
                 double rowTotal = 0;
@@ -322,8 +339,6 @@ namespace SportsSection
                 Console.Write(bySum ? $"{colTotals[j],12:F2} " : $"{colTotals[j],12:F0} ");
             }
             Console.WriteLine(bySum ? $"{grandTotal,12:F2}" : $"{grandTotal,12:F0}");
-
-            // Контрольна перевірка: сума підсумків рядків == сума підсумків стовпців
             Console.WriteLine($"\nПеревірка: сума рядків = {sumOfRowTotals:F2}, сума стовпців = {sumOfColTotals:F2} (збігаються: {Math.Abs(sumOfRowTotals - sumOfColTotals) < 0.001}).");
         }
 
@@ -335,14 +350,10 @@ namespace SportsSection
             ref int count, ref int nextId,
             int[] catIds, string[] catNames, bool[] catActive, int catCount)
         {
-            if (count == Capacity)
-            {
-                Console.WriteLine("Сховище заповнене.");
-                return;
-            }
+            if (count == Capacity) { Console.WriteLine("Сховище заповнене."); return; }
             if (!HasActiveCategories(catActive, catCount))
             {
-                Console.WriteLine("Немає жодного активного рівня в довіднику. Спочатку додайте рівень.");
+                Console.WriteLine("Немає жодного активного рівня в довіднику.");
                 return;
             }
 
@@ -370,11 +381,7 @@ namespace SportsSection
             int[] sessionsCount, double[] subscriptionFees, bool[] isPaid, int[] levelIds,
             int count, int[] catIds, string[] catNames, int catCount)
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Записів поки немає.");
-                return;
-            }
+            if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
 
             PrintTableHeader();
             for (int i = 0; i < count; i++)
@@ -553,8 +560,8 @@ namespace SportsSection
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine() ?? "";
-                if (!string.IsNullOrWhiteSpace(input)) return input.Trim();
+                string input = Normalize(Console.ReadLine() ?? "");
+                if (input.Length > 0) return input;
                 Console.WriteLine("Рядок не може бути порожнім.");
             }
         }
@@ -586,7 +593,7 @@ namespace SportsSection
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim().ToLower();
+                string input = Normalize(Console.ReadLine() ?? "").ToLower();
                 if (input == "так" || input == "т" || input == "yes" || input == "y") return true;
                 if (input == "ні" || input == "н" || input == "no" || input == "n") return false;
                 Console.WriteLine("Введіть «так» або «ні».");
